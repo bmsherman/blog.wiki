@@ -236,10 +236,10 @@ Of course, what we'd like to do is somehow recurse using the `xs` as the substru
 
 ```Idris
 quicksortHelper : TotalOrder a lte
-  -> (xs : List a)
-  -> (listBound : List a)
-  -> (xsSmall : LTEL xs listBound)
-  -> (ys : List a ** (IsSorted lte ys, Permutation xs ys))
+		-> (xs : List a)
+		-> (listBound : List a)
+		-> (xsSmall : LTEL xs listBound)
+		-> (ys : List a ** (IsSorted lte ys, Permutation xs ys))
 quicksortHelper        totorder [] _ _ = ([] ** (None1, Empty) )
 quicksortHelper {lte} totorder (x :: xs) (xB :: xsB) (LTELCons xsSmall) = 
   -- partition
@@ -252,32 +252,30 @@ quicksortHelper {lte} totorder (x :: xs) (xB :: xsB) (LTELCons xsSmall) =
         quicksortHelper totorder zs xsB (transLTEL zsSmall xsSmall) in 
 
   -- show our result list is sorted
-  let ysltzs' = the (Forall (\y => Forall (lte y) zs') ys)
-         (impList (\y, yltzs => forallPerm zs yltzs zs' permzszs') ys ysltzs) in
-  let ys'ltzs' = the (Forall (\y => Forall (lte y) zs') ys')
-                (forallPerm ys ysltzs' ys' permysys') in
-  let ys'ltx = the (Forall (flip lte x) ys')
-               (forallPerm ys ysltx ys' permysys') in
-  let ys'ltxzs' = the (Forall (\y => Forall (lte y) (x :: zs')) ys') 
-                 (forallZipWith (\y => And) ys' ys'ltx ys'ltzs') in
-  let sortedxzs' = the (IsSorted lte (x :: zs'))
-                  (And1 (forallPerm zs xltzs zs' permzszs') sortedzs') in
-  let sortedys'xzs' = the (IsSorted lte (ys' ++ x :: zs'))
-                     (partSorted ys' sortedys' (x :: zs') sortedxzs' ys'ltxzs') in
+  let ysltzs' : Forall (\y => Forall (lte y) zs') ys
+         = impList (\y, yltzs => forallPerm zs yltzs zs' permzszs') ys ysltzs in
+  let ys'ltzs' : Forall (\y => Forall (lte y) zs') ys'
+               = forallPerm ys ysltzs' ys' permysys' in
+  let ys'ltx : Forall (flip lte x) ys'
+             = forallPerm ys ysltx ys' permysys' in
+  let ys'ltxzs' : Forall (\y => Forall (lte y) (x :: zs')) ys' 
+                = forallZipWith (\y => And) ys' ys'ltx ys'ltzs' in
+  let sortedxzs' : IsSorted lte (x :: zs')
+                 = And1 (forallPerm zs xltzs zs' permzszs') sortedzs' in
+  let sortedys'xzs' : IsSorted lte (ys' ++ x :: zs')
+                    = partSorted ys' sortedys' (x :: zs') sortedxzs' ys'ltxzs' in
 
   -- show our result list is a permutation of the original list
-  let perm' = the (Permutation (ys ++ zs) (ys' ++ zs')) 
-             (Cat permysys' permzszs') in
-  let perm'' = the (Permutation xs (ys' ++ zs')) 
-              (Comp perm perm') in
-  let permAll = the (Permutation (x :: xs) (ys' ++ x :: zs'))
-               (Split xs ys' zs' perm'') in
+  let perm' : Permutation (ys ++ zs) (ys' ++ zs')
+            = Cat permysys' permzszs' in
+  let perm'' : Permutation xs (ys' ++ zs')
+             = Comp perm perm' in
+  let permAll : Permutation (x :: xs) (ys' ++ x :: zs')
+              = Split xs ys' zs' perm'' in
 
   -- put it all together!
   ((ys' ++ (x :: zs')) ** ( sortedys'xzs', permAll) )
 ```
-
-(The amount of explicit typing using `the` shown here is not necessary, at least to this extent. Rather, the types are there to make it easier to read the code.)
 
 And finally, we can define quicksort by simply initializing the accumulating parameter:
 ```Idris
