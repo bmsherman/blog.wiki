@@ -289,22 +289,19 @@ quicksort totorder xs = quicksortHelper totorder xs xs (reflLTEL xs)
 
 Let's run it! We can easily create a total order for `Nat` based on the `LTE` relation:
 ```Idris
-proNatTrans : (n : Nat) -> (m : Nat) -> (o : Nat) -> LTE n m -> LTE m o -> LTE n o
-proNatTrans Z _ _ _ _ = lteZero
-proNatTrans (S n) (S m) (S o) (lteSucc p) (lteSucc q) = lteSucc (proNatTrans n m o p q)
+natLTETrans : (n, m, o : Nat) -> LTE n m -> LTE m o -> LTE n o
+natLTETrans Z _ _ _ _ = lteZero
+natLTETrans (S n) (S m) (S o) (lteSucc p) (lteSucc q) = lteSucc (natLTETrans n m o p q)
 
-proNat : PreOrder Nat LTE
-proNat = PrO proNatTrans
-
-totNatE : (x : Nat) -> (y : Nat) -> Either (LTE y x) (LTE x y)
-totNatE Z _ = Right lteZero
-totNatE _ Z = Left lteZero
-totNatE (S n) (S m) with (totNatE n m)
+natLTEEith : (x, y : Nat) -> Either (LTE y x) (LTE x y)
+natLTEEith Z _ = Right lteZero
+natLTEEith _ Z = Left lteZero
+natLTEEith (S n) (S m) with (natLTEEith n m)
   | Right x = Right (lteSucc x)
   | Left y = Left (lteSucc y)
 
 totNat : TotalOrder Nat LTE 
-totNat = TotO proNat totNatE
+totNat = TotO (PrO natLTETrans) natLTEEith
 ```
 
 Now, at the REPL, we can try, for example:
