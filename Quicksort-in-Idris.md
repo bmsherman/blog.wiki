@@ -57,7 +57,7 @@ impList f [] None = None
 impList f (x :: xs) (And px pxs) = And (f x px) (impList f xs pxs)
 
 forallZipWith : (f : (x : a) -> p x -> q x -> r x)
-          -> (xs : List a) -> Forall p xs -> Forall q xs -> Forall r xs
+             -> (xs : List a) -> Forall p xs -> Forall q xs -> Forall r xs
 forallZipWith f [] None None = None
 forallZipWith f (x :: xs) (And px pxs) (And qx qxs) = 
   And (f x px qx) (forallZipWith f xs pxs qxs)
@@ -97,10 +97,8 @@ data Permutation : List a -> List a -> Type where
   Empty : Permutation [] []
   Split : (xs : List a) -> (ys : List a) -> (zs : List a)
         -> Permutation xs (ys ++ zs) -> Permutation (x :: xs) (ys ++ (x :: zs))
-  Comp : 
-          Permutation xs ys -> Permutation ys zs -> Permutation xs zs
-  Cat : (xs, ys, zs, ws : List a)
-      -> Permutation xs zs -> Permutation ys ws -> Permutation (xs ++ ys) (zs ++ ws)
+  Comp : Permutation xs ys -> Permutation ys zs -> Permutation xs zs
+  Cat : Permutation xs zs -> Permutation ys ws -> Permutation (xs ++ ys) (zs ++ ws)
 ```
 There are probably many ways to make a datatype representing permutations, but I chose these constructors because they very neatly reflect the structure of quicksort! `Split` corresponds to inserting the pivot into the middle of two sub-lists which have been recursively sorted, and `Cat` allows us to neatly integrate the permutations created by the recursive calls to quicksort.
 
@@ -116,10 +114,12 @@ forallPerm _ (And px pxs) (ys ++ (x :: zs)) (Split xs ys zs permxsyszs) =
   let (pys, pzs) = propAppList ys zs (forallPerm xs pxs (ys ++ zs) permxsyszs) in
   propCatList ys pys (x :: zs) (And px pzs)
 forallPerm (_ :: _) (And _ _) (ys ++ []) (Split _ _ _ _) impossible
-forallPerm xs pxs zs (Comp {ys} permxy permyz) = 
-  let pys = forallPerm xs pxs ys permxy
-  in forallPerm ys pys zs permyz
-forallPerm (xs ++ ys) pxsys (zs ++ ws) (Cat xs ys zs ws permxszs permysws) = 
+forallPerm xs {p} pxs zs (Comp {ys} permxy permyz) = 
+  forallPerm ys pys zs permyz
+  where
+  pys : Forall p ys
+  pys = forallPerm xs pxs ys permxy
+forallPerm (xs ++ ys) pxsys (zs ++ ws) (Cat permxszs permysws) = 
   let (pxs, pys) = propAppList xs ys pxsys in
   let pzs = forallPerm xs pxs zs permxszs in
   let pws = forallPerm ys pys ws permysws in
@@ -157,13 +157,13 @@ Partitioning a list is the workhorse of quicksort! We begin by creating a functi
 
 ```Idris
 partition' : {p : a -> Type} -> {q : a -> Type}
-  -> (f : (x : a) -> Either (p x) (q x))
-  -> (xs : List a)
-  -> (ys : List a ** 
-       (zs : List a ** 
-      ( LTEL ys xs, LTEL zs xs
-      , Forall p ys, Forall q zs, Permutation xs (ys ++ zs) )
-     ))
+	   -> (f : (x : a) -> Either (p x) (q x))
+	   -> (xs : List a)
+	   -> (ys : List a ** 
+	        (zs : List a ** 
+	       ( LTEL ys xs, LTEL zs xs
+	       , Forall p ys, Forall q zs, Permutation xs (ys ++ zs) )
+	      ))
 partition' f [] = ( [] ** ([] ** (LTELNil, LTELNil, None, None, Empty) ))
 partition' f (x :: xs) = 
   let (ys ** (zs ** (ysSmall, zsSmall, pys, qzs, permxs))) = partition' f xs in
@@ -188,17 +188,17 @@ where `s` is a "smaller" element, `p` is the pivot element, and `l` is a larger 
 
 ```Idris
 ordPartition : TotalOrder a lte
-            -> (pivot : a) -> (xs : List a)
-            -> (ys : List a ** 
-                 (zs : List a **
-              ( LTEL ys xs, LTEL zs xs
-              , Forall (flip lte pivot) ys, Forall (lte pivot) zs
-              , Forall (\y => Forall (lte y) zs) ys, Permutation xs (ys ++ zs))
-              ))
+             -> (pivot : a) -> (xs : List a)
+             -> (ys : List a ** 
+                  (zs : List a **
+               ( LTEL ys xs, LTEL zs xs
+               , Forall (flip lte pivot) ys, Forall (lte pivot) zs
+               , Forall (\y => Forall (lte y) zs) ys, Permutation xs (ys ++ zs))
+               ))
 ordPartition {lte} (TotO (PrO transt) eith) pivot xs = 
   let (ys ** (zs ** (ysSmall, zsSmall, pys, qzs, perm))) = 
             partition' {p=flip lte pivot} {q=lte pivot} (eith pivot) xs in
-  (ys ** (zs **  (ysSmall, zsSmall, pys, qzs, lem2 zs qzs ys pys , perm) ))
+  (ys ** (zs ** (ysSmall, zsSmall, pys, qzs, lem2 zs qzs ys pys , perm) ))
   where
   lem2 :  (zs : List a) -> Forall (lte pivot) zs
        -> (ys : List a) -> Forall (flip lte pivot) ys 
@@ -215,9 +215,9 @@ So `ordPartition` is key to the "divide" part of the quicksort algorithm. The "m
 
 ```Idris
 partSorted : (xs : List a) -> IsSorted lte xs
-          -> (ys : List a) -> IsSorted lte ys
-          -> Forall (\x => Forall (lte x) ys) xs
-          -> IsSorted lte (xs ++ ys)
+           -> (ys : List a) -> IsSorted lte ys
+           -> Forall (\x => Forall (lte x) ys) xs
+           -> IsSorted lte (xs ++ ys)
 partSorted [] _ ys sortys _ = sortys
 partSorted (x :: xs) {lte} (And1 xltxs sortxs) ys sortys (And xltys xsltys) =
   And1 xltxsys sortxsys
