@@ -1,9 +1,9 @@
 # Quicksort in Idris
 
 The goal of this article is to build a version of quicksort in Idris that:
-* produces a witness that the output list is sorted (with respect to a total ordering which is provided as input).
+* produces evidence that the output list is sorted (with respect to a total ordering which is provided as input).
 * is provably total in Idris. This means that recursive algorithms must be written in a form so that recursive calls recurse on structurally smaller arguments. Quicksort is an interesting case of an algorithm where it is not obvious what structure to recurse on (whereas insertion sort clearly recurses on linked lists and mergesort recurses on binary trees).
-* produces a witness that the output list is a permutation of the input list. Many dependently-typed sorts don't bother to do this, so we will give it a try!
+* produces evidence that the output list is a permutation of the input list. Many dependently-typed sorts don't bother to do this, so we will give it a try!
 
 (Note: we will choose the first element of the list as the pivot, since it's easy!)
 
@@ -15,7 +15,7 @@ quicksort : TotalOrder a lte
 ```
 Of course, this has little meaning on its own without the definitions of some of those types (`TotalOrder`, `IsSorted`, and `Permutation`). So let's get started!
 
-This article is available as a literate Idris document. The article is structured in a mathematical sort of way. We'll start with our data declarations (definitions) and simple properties about them, and then write a few helper functions (lemmas) before creating quicksort itself (the theorem).
+This article is available (almost verbatim) as a literate Idris document. The article is structured in a mathematical sort of way. We'll start with our data declarations (definitions) and simple properties about them, and then write a few helper functions (lemmas) before creating quicksort itself (the theorem).
 
 ## Data declarations
 
@@ -153,7 +153,7 @@ transLTEL (LTELCons prf) (LTELCons prf2) = LTELCons (transLTEL prf prf2)
 
 ## Helper functions
 
-Partitioning a list is the workhorse of quicksort! We begin by creating a function to partition a list that will produce the witnesses that we need for quicksort. We'll only need to partition based on ordering given by a total order, but we'll start with full generality:
+Partitioning a list is the workhorse of quicksort! We begin by creating a function to partition a list that will produce the evidence that we need for quicksort. We'll only need to partition based on ordering given by a total order, but we'll start with full generality:
 
 ```Idris
 partition' : {p : a -> Type} -> {q : a -> Type}
@@ -174,11 +174,11 @@ partition' f (x :: xs) =
                 , pys, And qx qzs, Split xs ys zs permxs ) ))
 ```
 
-We produce several witnesses. First, we show that the two output lists must each be no larger than the input list. Of course, a stronger statement is true: the size of the two output lists appended together is exactly the size of the input list (and that is very strongly hinted at the fact that we produce a `Permutation` from the input list to the concatenation of the output lists). We don't need to know this, however, to assure Idris that that quicksort terminates. But the difference between these two statements means everything in terms of computational complexity. If we only knew that each of the two output lists were no larger than the input list, we'd only be assured that the complexity of quicksort was `O(2^n)`; the stronger property tells us that the complexity is at worst quadratic.
+We produce several pieces of evidence. First, we show that the two output lists must each be no larger than the input list. Of course, a stronger statement is true: the size of the two output lists appended together is exactly the size of the input list (and that is very strongly hinted at the fact that we produce a `Permutation` from the input list to the concatenation of the output lists). We don't need to know this, however, to assure Idris that that quicksort terminates. But the difference between these two statements means everything in terms of computational complexity. If we only knew that each of the two output lists were no larger than the input list, we'd only be assured that the complexity of quicksort was `O(2^n)`; the stronger property tells us that the complexity is at worst quadratic.
 
 We also show that the relevant properties that the partition was based on hold for the two output lists, which is quite straightforward. Finally, we show that the concatenation of the two output lists is a permutation of the input list. Fortunately, `Split` is exactly what we need for `::` case.
 
-For quicksort, where `partition` is used to split a list based on ordering compared to a pivot element, it's nice to produce an additional witness which tells us that every element in list of "smaller" elements is no greater than every element in the list of "larger" elements. We need a total order here, for two reasons:
+For quicksort, where `partition` is used to split a list based on ordering compared to a pivot element, it's nice to produce an additional proof object which tells us that every element in list of "smaller" elements is no greater than every element in the list of "larger" elements. We need a total order here, for two reasons:
 * Only total orders assure us that either `x <= y` or `y <= x` will be the case
 * The ordering relation must be transitive for the "smaller" elements to be no greater than the "larger" elements; we use the property 
 ```
@@ -209,7 +209,7 @@ ordPartition {lte} (TotO (PrO transt) eith) pivot xs =
         -> Forall (lte pivot) zs -> Forall (lte y) zs
     lem y yltx = impList (\z, xltz => transt y pivot z yltx xltz)
 ```
-The only real work we're doing on top of `partition'` is producing that above-mentioned witness. The witness is a `Forall` of a `Forall`, which is like a list of lists. Accordingly, to produce the witness, we use `lem2`, which uses an `impList` within an `impList`, which is very much like `map (\x => map (\y => ...))`. 
+The only real work we're doing on top of `partition'` is producing that above-mentioned evidence. The evidence is a `Forall` of a `Forall`, which is like a list of lists. Accordingly, to produce the evidence, we use `lem2`, which uses an `impList` within an `impList`, which is very much like `map (\x => map (\y => ...))`. 
 
 So `ordPartition` is key to the "divide" part of the quicksort algorithm. The "merge" part of quicksort is fairly simple (just append the two result lists together!), but its correctness depends on the following property:
 
@@ -240,7 +240,7 @@ quicksortHelper : TotalOrder a lte
 		-> (listBound : List a)
 		-> (xsSmall : LTEL xs listBound)
 		-> (ys : List a ** (IsSorted lte ys, Permutation xs ys))
-quicksortHelper        totorder [] _ _ = ([] ** (None1, Empty) )
+quicksortHelper       totorder [] _ _ = ([] ** (None1, Empty) )
 quicksortHelper {lte} totorder (x :: xs) (xB :: xsB) (LTELCons xsSmall) = 
   -- partition
   let (ys ** (zs ** (ysSmall, zsSmall, ysltx, xltzs, ysltzs, perm))) = 
@@ -310,8 +310,21 @@ Now, at the REPL, we can try, for example:
 ([1, 2, 3, 5, 6] ** < blah blah blah >)
 ```
 
+## Comments
+
+I like the type of `quicksort`: if you don't care about either of the proofs, you can simply discard them and end up with a list whose type is exactly the same as that of the input list. The `IsSorted` and `Permutations` are nice and separate as well.
+
+I have not paid any attention here to which terms ought to be computed and which should be erased for compilation. I guess it probably depends on your point of view; might you wish to examine the proof objects at runtime? If so, the efficiency of the proofs may become important as well; we may wish to, for example, redefine `IsSorted` so that it doesn't take memory quadratic in the size of the list!
+
 ## Other sorts of sorts
 
-[David Turner (cited in McBride 2014)](https://personal.cis.strath.ac.uk/conor.mcbride/Pivotal.pdf) points out that quicksort is essentially the same thing as [tree sort](http://en.wikipedia.org/wiki/Tree_sort). If we insert elements into a binary search tree starting from the front of the list for tree sort, then the tree sort's nodes will correspond directly to the pivots of quicksort (where we take the first element as the pivot), and the exact same comparisons will be made. However, the order of evaluation may be different. It is easy to convince typecheckers that tree-sort terminates: insertion into a tree is structurally recursive, and traversing a tree is structurally recursive. Inserting each element of the list structurally recurses down the list. So tree sort is another viable way of implementing a quicksort-like algorithm without having to worry so much about proving termination.
+[McBride 2014](https://personal.cis.strath.ac.uk/conor.mcbride/Pivotal.pdf) presents some very interesting ideas about creating data structures which maintain ordering of their elements. The article primarily focuses on building binary search trees which guarantee their order invariants. As McBride points out, a sorted list is just a special case of a binary search tree that is completely right-leaning! With this point of view, getting a list from a binary search tree consists merely of rebalancing the tree until it is a list.
 
-Also, as [McBride 2014](https://personal.cis.strath.ac.uk/conor.mcbride/Pivotal.pdf) points out, a sorted list is just a special case of a binary search tree that is completely right-leaning! With this point of view, getting the list from the binary search tree consists merely of rebalancing the tree until it is a list.
+McBride also points on that David Turner noticed that quicksort is essentially the same thing as building a binary search tree and then flattening it (i.e., [tree sort](http://en.wikipedia.org/wiki/Tree_sort)). If we insert elements into a binary search tree starting from the front of the list for tree sort, then the tree sort's nodes will correspond directly to the pivots of quicksort (where we take the first element as the pivot), and the exact same comparisons will be made. However, the order of evaluation may be different. It is easy to convince typecheckers that tree-sort terminates: insertion into a tree is structurally recursive, and traversing a tree is structurally recursive. Inserting each element of the list structurally recurses down the list. So tree sort is another viable way of implementing a quicksort-like algorithm without having to worry so much about proving termination.
+
+McBride has an interesting opinion on providing evidence that sorting functions only permute their inputs:
+> Having developed a story about ordering invariants to the extent that our favourite sorting algorithms silently establish them, we still do not have total correctness intrinsically. What about permutation? It has always maddened me that the insertion and flattening operations manifestly construct their output by rearranging their input: the proof that sorting permutes should thus be by inspection. Experiments suggest that many sorting algorithms can be expressed in a domain specific language whose type system is linear for keys. We should be able to establish a general purpose permutation invariant for this language, once and for all, by a logical relations argument. We are used to making sense of programs, but it is we who make the sense, not the programs. It is time we made programs make their own sense.
+
+I think this is a great idea! It certainly seems cleaner than having to define what a permutation is for every data structure which you wish to rearrange.
+
+The [Why Dependent Types Matter](http://www.cs.nott.ac.uk/~txa/publ/ydtm.pdf) paper demonstrates a mergesort function in Epigram which produces evidence the the output list is sorted. In this paper, the list is shown to be "locally sorted". That is, in order to construct a locally sorted list `x :: xs`, `x` must be no greater than the minimum of `xs` (and so the minimum of `x :: xs` is clearly `x`). This is a nice way to show sortedness; it could easily replace the `IsSorted` type used here, and perhaps it would make the construction of the quicksort here a little more straightforward.
