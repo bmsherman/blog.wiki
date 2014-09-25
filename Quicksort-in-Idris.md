@@ -10,8 +10,8 @@ The goal of this article is to build a version of quicksort in Idris that:
 In the end, the type of our function will look like this:
 ```Idris
 quicksort : TotalOrder a lte
-	  -> (xs : List a)
-	  -> (ys : List a ** (IsSorted lte ys, Permutation xs ys))
+          -> (xs : List a)
+          -> (ys : List a ** (IsSorted lte ys, Permutation xs ys))
 ```
 Of course, this has little meaning on its own without the definitions of some of those types (`TotalOrder`, `IsSorted`, and `Permutation`). So let's get started!
 
@@ -29,7 +29,7 @@ data PreOrder : (a : Type) -> (a -> a -> Type) -> Type where
 
 data TotalOrder : (a : Type) -> (a -> a -> Type) -> Type where
   TotO : PreOrder a lte
-      -> ((x : a) -> (y : a) -> Either (lte x y) (lte y x))
+      -> ((x : a) -> (y : a) -> Either (lte y x) (lte x y))
       -> TotalOrder a lte
 ```
 
