@@ -15,7 +15,7 @@ quicksort : TotalOrder a lte
 ```
 Of course, this has little meaning on its own without the definitions of some of those types (`TotalOrder`, `IsSorted`, and `Permutation`). So let's get started!
 
-This article is available (almost verbatim) as a literate Idris document. The article is structured in a mathematical sort of way. We'll start with our data declarations (definitions) and simple properties about them, and then write a few helper functions (lemmas) before creating quicksort itself (the theorem).
+This article is available (almost verbatim) as a [literate Idris document](https://github.com/bmsherman/blog/blob/master/Quicksort.lidr). The article is structured in a mathematical sort of way. We'll start with our data declarations (definitions) and simple properties about them, and then write a few helper functions (lemmas) before creating quicksort itself (the theorem).
 
 ## Data declarations
 
